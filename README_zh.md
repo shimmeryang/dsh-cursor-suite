@@ -17,7 +17,7 @@
 - 流式正文与思考；原生 Shell/Read/Grep 等会被拒绝，文案与 [dsh-cursor-subscription](https://github.com/orrinzeng/dsh-cursor-subscription) 一致。
 - 流结束策略与上游 subscription 一致：答案步等 `turnEnded`，不因 checkpoint 提前收束。
 - 接管内置 `read_image`，让「声称支持图片却丢像素」的路由也能读图。
-- 设置页：**设置 → Cursor Suite**（命名空间 `cursor-suite`）：登录、用量、模型目录开关与搜索、工具轮次 / 重试 / 重放设置。
+- 设置页：**设置 → Cursor Suite**（命名空间 `cursor-suite`）：登录、用量、模型目录开关与搜索、工具轮次 / 重试 / 重放设置，以及关闭 Cursor 内置工具的开关。
 
 ## 界面预览
 
@@ -98,12 +98,16 @@ Cursor Suite 的模型面板直接使用后端 `models` RPC 返回的 `catalog`�
 
 Cursor 内置工具（网页搜索、网页抓取及相关请求）通过 `AgentServerMessage` 字段 7 `interaction_query` 发来。插件解码查询的 `id` 与 oneof `variant`，随后立即写出 `AgentClientMessage` 字段 6 `interaction_response` 并回传相同 ID。它按变体返回对应的拒绝载荷，覆盖网页搜索/抓取、模式切换、MCP 认证、图片生成、SCM 连接、PR 管理、环境替换、提问与计划创建。`setup_vm_environment` 没有拒绝分支，因此回复空成功消息。未知变体会写日志并 abort，不会静默等待。
 
-固定拒绝文案为：`Built-in Cursor tool is unavailable here. Use the MCP tools provided by the client (for example web_fetch or web_search) instead.` 如果超时时仍有未答复的 `interaction_query`，或出现 `toolCallStarted` 后一直没有等到 `mcpArgs`，插件会以错误 abort，让 DSH 能显示错误并重试。没有上述异常、只有正文输出的超时仍暂停等待下一个 DSH 步骤。
+固定拒绝文案为：`Built-in Cursor tool is unavailable here. Use the MCP tools provided by the client (for example web_fetch or web_search) instead.` 如果超时时仍有未能写回的 `interaction_query` 应答，或出现 **MCP** 的 `toolCallStarted` 后一直没有等到 `mcpArgs`，插件会以错误 abort；错误会列出全部未答的 interaction id/variant 或待回传 MCP callId，让 DSH 能显示并重试。native/内置工具的 started 不计入待回传 MCP 集合；没有上述异常、只有正文输出的超时仍暂停等待下一个 DSH 步骤。未知交互变体（包括预留的 field 15）仍立即显式报错且不写 reply。
+
+## Live 工具桥
+
+Cursor 把一次 MCP 工具调用交给 DSH 后，适配器会保持该运行存活并在下一个 DSH step 续用，但仅当每个待回传 `toolCallId` 在最后一条 assistant 消息之后恰好对应本轮的 1 条工具结果、之后没有真实用户消息（完整的 `<system-reminder>` 块会被忽略），且没有因 route change、compaction 或 `replayHistoryEachStep` 失效。任一条件不满足时，适配器用 warning 记录缺失的 id，关闭旧运行、丢弃 checkpoint 与 blobs，并从 DSH 历史重建。它不再发送占位的 `Tool result not provided`。
 
 ## 已知限制
 
-- Cursor 的 `RequestContext` 可选标志 `web_search_enabled`（字段 17）与 `web_fetch_enabled`（字段 24）尚未验证。它们由 `DISABLE_CURSOR_BUILTIN_WEB_TOOLS` 控制，默认值为 `false`，保持请求字节不变；只有在用户实测确认 Cursor 遵循这些标志后才应打开。
-- 拒绝 Cursor 内置工具只是告诉模型该工具不可用，并提示改用客户端的 MCP 工具；模型是否会实际改用 `web_fetch` 或 `web_search` 取决于模型自身行为。
+- `disableBuiltinTools`（默认 `true`，Runtime settings 中的 checkbox）写入已验证的 `RequestContext` 关闭字段 17 `web_search_enabled` 与 24 `web_fetch_enabled`；实测中 Cursor 的 WebSearch 与 WebFetch 不再出现在工具列表中。其余候选字段 32 `supports_mcp_auth`、35 `read_lints_enabled`、50 `search_conversations_enabled`、51 `send_message_enabled` 逐个实测时服务端接受但未观察到工具变化，因此不放进默认子集。取消勾选即可恢复之前的请求字节。
+- 打开该开关时 Cursor 的内置网络工具不会提供；其它内置工具仍可能存在，会经 interaction/exec 处理被拒绝。拒绝 Cursor 内置工具只是告诉模型该工具不可用，并提示改用客户端的 MCP 工具；模型是否会实际改用 `web_fetch` 或 `web_search` 取决于模型自身行为。
 
 ## 更新与卸载
 

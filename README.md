@@ -17,7 +17,7 @@ One DeepSeek Harness plugin that ships two halves together:
 - Streams text and reasoning; DSH tools run locally. Native Cursor Shell/Read/Grep/… execs are declined with the same wording as [dsh-cursor-subscription](https://github.com/orrinzeng/dsh-cursor-subscription).
 - Stream end matches upstream subscription: wait for `turnEnded` (checkpoint alone does not finish an answer step).
 - Replaces the built-in `read_image` so image tools work on routes that advertise image input but drop pixels (Cursor).
-- Settings page under **Settings → Cursor Suite** (namespace `cursor-suite`): sign-in, usage, model catalog toggles and search, tool-round / retry / replay options.
+- Settings page under **Settings → Cursor Suite** (namespace `cursor-suite`): sign-in, usage, model catalog toggles and search, tool-round / retry / replay options, and the Cursor built-in tool disable switch.
 
 ## Screenshots
 
@@ -98,11 +98,16 @@ The Cursor Suite model panel uses the backend `catalog`, `selected`, and `revisi
 
 Cursor's built-in tools (web search, web fetch, and related requests) arrive as `AgentServerMessage` field 7, `interaction_query`. The adapter decodes the query `id` and oneof `variant`, then immediately writes an `AgentClientMessage` field 6 `interaction_response` with the same ID. It replies with variant-specific rejection payloads for web search/fetch, mode switching, MCP auth, image generation, SCM connection, PR management, environment replacement, question asking, and plan creation. `setup_vm_environment` receives an empty success response because that variant has no rejection branch. Unknown variants are logged and abort the run instead of waiting silently.
 
-The fixed rejection reason is: `Built-in Cursor tool is unavailable here. Use the MCP tools provided by the client (for example web_fetch or web_search) instead.` If a stall timeout fires while an `interaction_query` remains unanswered, or after `toolCallStarted` without a following `mcpArgs`, the run aborts with an error that DSH can surface and retry. A text-only stall without those conditions still pauses for the next DSH step.
+The fixed rejection reason is: `Built-in Cursor tool is unavailable here. Use the MCP tools provided by the client (for example web_fetch or web_search) instead.` If a stall timeout fires while an `interaction_query` response could not be written, or while an **MCP** `toolCallStarted` has no following `mcpArgs`, the run aborts with an error naming every unresolved interaction id/variant or pending MCP call id, so DSH can surface and retry it. Native/built-in tool starts are not counted as MCP calls; a text-only stall without those conditions still pauses for the next DSH step. Unknown interaction variants, including the reserved field 15, still abort loudly without sending a reply.
+
+## Live tool bridge
+
+After Cursor hands an MCP tool call to DSH, the adapter keeps that run alive and resumes it on the next DSH step only when every pending `toolCallId` has exactly one tool result after the last assistant message, no real user message follows (complete `<system-reminder>` blocks are ignored), and the run was not invalidated by a route change, compaction, or `replayHistoryEachStep`. If any condition fails, the adapter logs a warning with the missing ids, closes the old run, drops its checkpoint and blobs, and rebuilds from DSH history. It never sends a placeholder `Tool result not provided`.
 
 ## Known limitations
 
-- Cursor's optional `RequestContext` flags `web_search_enabled` (17) and `web_fetch_enabled` (24) are unverified. They sit behind `DISABLE_CURSOR_BUILTIN_WEB_TOOLS`, which defaults to `false` and leaves the request bytes unchanged. Enable it only after a live user test confirms Cursor honors the flags.
+- `disableBuiltinTools` (default `true`, Runtime settings checkbox) writes the verified `RequestContext` off switches 17 `web_search_enabled` and 24 `web_fetch_enabled`; live runs showed Cursor's WebSearch and WebFetch tools disappearing. The other candidate flags 32 `supports_mcp_auth`, 35 `read_lints_enabled`, 50 `search_conversations_enabled`, and 51 `send_message_enabled` were accepted individually but showed no observable tool change in the probe, so they are not in the default subset. Turn the setting off to send the previous request bytes.
+- With the switch on, Cursor's built-in web tools are not offered; other built-in tools may still exist and are declined through interaction/exec handling.
 - Declining a Cursor built-in tool only tells the model that tool is unavailable and points it at the client's MCP tools. Whether the model actually retries with `web_fetch` or `web_search` depends on model behavior.
 
 ## Updating and removing

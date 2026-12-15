@@ -12,12 +12,15 @@
   },
   "files": [
     "lib",
-    "docs",
+    "docs/*.png",
     "cordis.patch.yml",
     "README.md",
     "README_zh.md",
     "LICENSE"
   ],
+  "scripts": {
+    "test": "node --test lib/"
+  },
   "keywords": [
     "dsh-plugin",
     "deepseek",
