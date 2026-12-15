@@ -12,7 +12,8 @@ One DeepSeek Harness plugin that ships two halves together:
 ## Features
 
 - Sign in with a Cursor account (no API key); credentials live in DSH’s store with automatic refresh.
-- Model picker lists usable Cursor models; when the named/API pool is ≥95% used, the catalog keeps only **Auto** and stale named selections are remapped to Auto.
+- Model picker lists a curated set of eight Cursor models (see below) instead of every effort variant Cursor advertises; when the named/API pool is ≥95% used, stale named selections are still remapped to Auto.
+- **Curated model list:** `grok-4.7-high-fast`, `gemini-4-neon-high`, `gpt-6.2-sol-high`, `gemini-4-carbon-high`, `gemini-4-hydrogen-high`, `gemini-4-argon-medium`, `gpt-6.3-astra-high`, `gpt-6.1-terra-max`. Edit `lib/cursor/models.js` to change it.
 - Streams text and reasoning; DSH tools run locally. Native Cursor Shell/Read/Grep/… execs are declined with the same wording as [dsh-cursor-subscription](https://github.com/orrinzeng/dsh-cursor-subscription).
 - Stream end matches upstream subscription: wait for `turnEnded` (checkpoint alone does not finish an answer step).
 - Replaces the built-in `read_image` so image tools work on routes that advertise image input but drop pixels (Cursor).

@@ -12,7 +12,8 @@
 ## 功能
 
 - 用 Cursor 账号登录（无需 API Key）；凭证进 DSH 凭据库并自动刷新。
-- 模型列表来自可用模型发现；命名池用量 ≥95% 时目录只保留 **Auto**，会话里旧的命名模型会自动改到 Auto。
+- 模型选择器只列出精选的 8 个 Cursor 模型（见下），不再展示 Cursor 返回的全部推理档位变体；命名池用量 ≥95% 时，会话里旧的命名模型仍会自动改到 Auto。
+- **精选模型：** `grok-4.7-high-fast`、`gemini-4-neon-high`、`gpt-6.2-sol-high`、`gemini-4-carbon-high`、`gemini-4-hydrogen-high`、`gemini-4-argon-medium`、`gpt-6.3-astra-high`、`gpt-6.1-terra-max`。需要调整时编辑 `lib/cursor/models.js`。
 - 流式正文与思考；原生 Shell/Read/Grep 等会被拒绝，文案与 [dsh-cursor-subscription](https://github.com/orrinzeng/dsh-cursor-subscription) 一致。
 - 流结束策略与上游 subscription 一致：答案步等 `turnEnded`，不因 checkpoint 提前收束。
 - 接管内置 `read_image`，让「声称支持图片却丢像素」的路由也能读图。
