@@ -16,15 +16,16 @@
 - [x] 续传：限制 Turn Tool Results 到 Action Boundary 之后；新增 New User Interrupt 判定；严格 `canResume`；warn + 冷启动重建；不再发 `Tool result not provided`。
 - [x] 并发：`pendingInteractions` Map；解析 ToolCallStarted/Completed 的 callId 与 isMcp；pendingMcpCalls Set + anonymous 计数；stall 消息列全 id；保留未知 variant 报错。
 - [x] 内置工具开关：`disableBuiltinTools` Config（volatile, 默认 true）+ resolve + settings 白名单 + client checkbox + 12 语种；`encodeRequestContextResult(tools, disableBuiltinTools)` 只写确认子集 [17,24]。
-- [x] 单测：覆盖下面 U1–U12，并跑全套（`npm test` → 52/52）；换行检查见下。
-- [ ] 同步 web profile；校验 hash；请用户重启 DSH。
+- [x] 单测：覆盖下面 U1–U12，并跑全套（`npm test` → 53/53）；换行检查见下。
+- [x] 同步 web profile：29/29 文件逐字节一致，`lib/cursor/index.js` sha256 `01beee81…`；等待用户重启 DSH（3080 监听进程仍为 18:18:13 启动）。
 - [ ] 真机实测：六开关矩阵、并行调用、交互拒绝、续传/降级与挂起日志。（独立探针已完成大部分真实 API 验证，见下；DSH 重启后的端到端仍待做）
-- [ ] 回填 ADR 0002 状态/最终子集、实施记录、交接文档与本地提交。（ADR 0002 已 accepted，最终子集 [17,24]）
+- [x] 回填 ADR 0002 状态/最终子集、实施记录与本地提交（`7f0e3e0`、`b98960e`、`f530a83`）；ADR 0002 已 accepted，最终子集 [17,24]。最终 handoff 在 `D:\Workshop\deepseek-harness\docs\handoff\2026-12-15-session-handoff.md`。
+- [ ] 用户在重启后做最终 DSH 级验收并补最终记录。
 
 ## 单元测试清单
 
 - U1 本轮工具结果齐全：复用同 run，按 callId 把每个 pendingExec 的结果各写一次；新 run 不增加。
-- U2 历史有旧结果但本轮缺结果：不复用，旧 run 关闭，checkpoint/blobs 丢弃并冷启动重建；没有 `Tool result not provided` 写回；warn 包含缺失 id。
+- U2 历史有旧结果但本轮缺结果：不复用，旧 run 关闭，checkpoint/blobs 丢弃并冷启动重建；没有 `Tool result not provided` 写回；warn 包含缺失 id。并行两条 pending 只缺其一时也降级（`f530a83` 补测）。
 - U3 本轮有重复/歧义结果：同样降级重建。
 - U4 Action Boundary 后仅 system-reminder（可多个）：允许复用；剥不干净的提醒或真实用户文本：拒绝复用并 warn。
 - U5 并发 mcp callId 乱序返回：结果按 id 各归位，不出串；缺失其一即降级。
