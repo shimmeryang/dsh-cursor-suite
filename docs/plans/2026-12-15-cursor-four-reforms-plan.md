@@ -98,9 +98,19 @@
 - 通过 `Toggle.Toggle` + `保存设置`：首次切换并保存后 `cordis.patch.yml` 出现 `disableBuiltinTools: false`（说明原值为默认 true），页面显示 `设置已保存。`；再次切换并保存后恢复 `disableBuiltinTools: true`，最终 profile 配置为 true。
 - 主会话仍是 `nrc/deepseek-v4.1-flash`。本次回合进行中尝试打开模型选择器未成功（可能在生成中不可操作）；需用户在 UI 中把当前会话切到 `cursor-subscription/gemini-4-neon-high` 后再做 DSH 级 Cursor 端到端验收（并行 DSH 工具、交互拒绝、挂起日志）。
 
-### 尚待做的真机/收尾
+### DSH 级 Cursor 真机端到端验收（2026-12-15 21:41–21:44）
 
-- 同步仓库的当前代码到 profile（更新 `lib/cursor/index.js`、`lib/client.js`、`lib/cursor/reasoning.test.mjs` 等并校验 hash），请用户重启 DSH。
-- DSH 重启后做：设置页 checkbox 可见/保存、管道切换（可用 / 不可用）验证，以及并行 DSH 工具调用、交互拒绝、挂起日志无异常超时的最终端到端确认。
-- 之后写交接文档，整理 commit，确认工作区干净。
+用户将当前会话模型切至 `cursor-subscription/gemini-4-neon-high` 后，在已重启的 DSH（PID 252168）真实会话中完成端到端验收：
+
+- **路由与工具下发**：会话日志 `seq 3555`（`request/header`）确认 `provider: "cursor-subscription"`、`model: "gemini-4-neon-high"`；`seq 3561` 进度行记录 `[cursor] loaded the DSH tool schemas (1 tools)`。
+- **内置工具默认禁用**：在 `cordis.patch.yml` 保持 `disableBuiltinTools: true` 时，模型可见工具列表不含 `WebSearch` 与 `WebFetch`（`DISABLED_BUILTIN_TOOL_FIELDS = [17, 24]` 在 DSH 会话中生效）。
+- **并行工具调用与实时连接续传**：同一回合内连续两次并行发出两条 `dsh-cursor-subscription:run_code` 调用（`0_tool_0c318a9a-...` / `1_tool_0c318a9a-...` 与 `0_tool_ec781004-...` / `1_tool_ec781004-...`），连同后续步骤共完成 7 步 live bridge 续传，全部按 callId 精确对位返回，未复现 `Tool result not provided`、结果错配或断流。
+- **内置工具交互拒绝不断流**：主动触发 Cursor 内置 `Read` 工具调用，DSH 适配器拦截并记录进度行 `[cursor] native read call declined; using the DSH tools instead`（`seq 3598`），向模型返回拒绝提示后流保持不断裂，继续正常调用 DSH `run_code` 工具。（此前独立 `CursorAdapter` 真实 API 探针亦已验证 `disableBuiltinTools=false` 时 `WebFetch` 触发 `interaction_query` 拒绝且 `finish: stop` 不断流。）
+- **挂起 trace 无新增异常**：`%USERPROFILE%\.dsh\cursor-hang-trace.log` 维持 `size: 12470`、`mtime: 2026-12-15T12:11:04.989Z`（CST 20:11:04），本次真机验收无新增超时记录。
+- **测试、格式与副本同步**：`node --test lib/` 53/53 通过；`node --check lib/cursor/index.js`、`lib/client.js` 与 `git diff --check` 均通过；仓库与 web profile 安装副本的 `lib/cursor/index.js` sha256 一致（`01beee814a75bcebc9e33ee834601f2a961bbddf6ce4ad3715407f234a569e6d`）。
+
+### 验收收口与已知限制
+
+- 已完成项：第二轮边界确认、文档（`CONTEXT.md` / ADR 0001–0003 / 执行计划 / README）、四项改造代码与 53 项单元测试、六开关真实服务端探针、web profile 同步、DSH 重启后设置页与 Gemini 4 Neon 端到端验收、交接文档更新与本地规范化提交。
+- 已知限制：缺少部分工具结果时的降级重建路径在独立 live 探针 120s 窗口内被截断未取回报告，该路径由单元测试（U2/U3/U5 与并行缺一测例）覆盖；按约定保持本地提交、**不 push**、**不修改版本号**（`0.7.0`）。
 
