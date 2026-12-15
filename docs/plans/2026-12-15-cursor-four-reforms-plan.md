@@ -91,6 +91,13 @@
 
 （这验证了“当前轮完整结果 + 无打断 → 复用同 run，并行结果按 callId 对位”。缺少一条结果的 live fallback 探针在 120 秒评估窗口被截断，未取得报告；降级重建由 U2/U3/U5 等单测覆盖。）
 
+### DSH 重启与设置页验证（2026-12-15 21:01）
+
+- 用户重启后，监听 3080 的进程为 PID 252168，启动于 20:59:03（晚于 profile 同步与所有代码提交），确认加载新代码。
+- 用 Chrome 无障碍树打开 Cursor 套件设置，确认 Runtime settings 出现 checkbox `关闭 Cursor 内置工具`（automationId `cursor-subscription-disableBuiltinTools`）。
+- 通过 `Toggle.Toggle` + `保存设置`：首次切换并保存后 `cordis.patch.yml` 出现 `disableBuiltinTools: false`（说明原值为默认 true），页面显示 `设置已保存。`；再次切换并保存后恢复 `disableBuiltinTools: true`，最终 profile 配置为 true。
+- 主会话仍是 `nrc/deepseek-v4.1-flash`。本次回合进行中尝试打开模型选择器未成功（可能在生成中不可操作）；需用户在 UI 中把当前会话切到 `cursor-subscription/gemini-4-neon-high` 后再做 DSH 级 Cursor 端到端验收（并行 DSH 工具、交互拒绝、挂起日志）。
+
 ### 尚待做的真机/收尾
 
 - 同步仓库的当前代码到 profile（更新 `lib/cursor/index.js`、`lib/client.js`、`lib/cursor/reasoning.test.mjs` 等并校验 hash），请用户重启 DSH。
