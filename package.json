@@ -1,6 +1,6 @@
 {
   "name": "dsh-cursor-suite",
-  "version": "0.6.14",
+  "version": "0.6.15",
   "description": "Cursor subscription provider plus read_image vision bridge for DeepSeek Harness in one plugin",
   "type": "module",
   "main": "./lib/index.js",
@@ -56,24 +56,25 @@
     }
   },
   "engines": {
-    "node": "^22.19.0 || >=24.0.0"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.1"
   },
   "license": "MIT",
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.18.3"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "~4.0.4",
-    "@deepseek-ai/dsh-client-connection": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-locale": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-primitives": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-settings": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-slots": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-client-ui-tool": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-credentials": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-llm": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-settings": "^0.2.0-rc.2",
-    "@deepseek-ai/dsh-tools": "^0.2.0-rc.2",
-    "react": "^18.2.0"
+    "@deepseek-ai/cordis": "~4.2.0",
+    "@deepseek-ai/dsh-client-connection": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-locale": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-primitives": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-settings": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-tool": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-credentials": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-llm": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-settings": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-tools": "^0.3.0-rc.1",
+    "react": "^19.0.0"
   }
 }

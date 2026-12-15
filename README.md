@@ -93,7 +93,7 @@ Use **one** of them per profile.
 - **Still signed out after browser login:** Finish the redirect page; polling waits ~2.5 minutes.
 - **Empty model list:** Discovery can fail by account type; fallback models still accept a manual id.
 - **401:** Re-sign-in when refresh tokens expire.
-- **`patch: entry "cursor-suite" not found` / peer mismatch:** Install a build whose `peerDependencies` match your DSH (0.2.0-rc line).
+- **`patch: entry "cursor-suite" not found` / peer mismatch:** This build targets DSH 0.3.0-rc.1 and later on the 0.3 line (`engines.dsh: ^0.3.0-rc.1`); on older DSH lines install a build whose `peerDependencies` match your runtime.
 - **Images ignored on Cursor:** Confirm this suite is loaded and built-in `tool-fs.readImage` is off via the bundle patch.
 
 ## License

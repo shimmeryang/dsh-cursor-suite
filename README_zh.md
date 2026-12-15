@@ -93,7 +93,7 @@ dsh plugin --profile desktop remove dsh-cursor-suite
 - **登录后仍显示未登录：** 确认浏览器走完回调；轮询大约 2.5 分钟。
 - **模型列表为空：** 发现失败时会用内置兜底列表，仍可手填模型 id。
 - **401：** 刷新令牌失效时重新登录。
-- **`patch: entry "cursor-suite" not found` / peer 不兼容：** 安装与当前 DSH（0.2.0-rc 线）匹配的版本。
+- **`patch: entry "cursor-suite" not found` / peer 不兼容：** 本构建面向 DSH 0.3.0-rc.1 及 0.3 线更高版本（`engines.dsh: ^0.3.0-rc.1`）；更早的 DSH 线请安装匹配的版本。
 - **Cursor 下图片无效：** 确认已加载本套件，且 bundle patch 已关闭内置 `tool-fs.readImage`。
 
 ## 许可证
