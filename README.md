@@ -12,12 +12,12 @@ One DeepSeek Harness plugin that ships two halves together:
 ## Features
 
 - Sign in with a Cursor account (no API key); credentials live in DSH’s store with automatic refresh.
-- Model picker lists a curated set of eight Cursor models (see below) instead of every effort variant Cursor advertises; when the named/API pool is ≥95% used, stale named selections are still remapped to Auto.
-- **Curated model list:** `grok-4.7-high-fast`, `gemini-4-neon-high`, `gpt-6.2-sol-high`, `gemini-4-carbon-high`, `gemini-4-hydrogen-high`, `gemini-4-argon-medium`, `gpt-6.3-astra-high`, `gpt-6.1-terra-max`. Edit `lib/cursor/models.js` to change it.
+- The model picker offers the Cursor model families enabled in **Settings → Cursor Suite**. Discovery merges Cursor's effort variants into one row per family; the available families are grouped into enabled, newest, and collapsed older models. When the named/API pool is ≥95% used, named selections are still remapped to Auto.
+- **Default model selection:** `grok-4.7-high-fast`, `gemini-4-neon-high`, `gpt-6.2-sol-high`, `gemini-4-carbon-high`, `gemini-4-hydrogen-high`, `gemini-4-argon-medium`, `gpt-6.3-astra-high`, `gpt-6.1-terra-max`. Toggle more families in the settings panel; disabling a model does not invalidate existing sessions that already use it.
 - Streams text and reasoning; DSH tools run locally. Native Cursor Shell/Read/Grep/… execs are declined with the same wording as [dsh-cursor-subscription](https://github.com/orrinzeng/dsh-cursor-subscription).
 - Stream end matches upstream subscription: wait for `turnEnded` (checkpoint alone does not finish an answer step).
 - Replaces the built-in `read_image` so image tools work on routes that advertise image input but drop pixels (Cursor).
-- Settings page under **Settings → Cursor Suite** (namespace `cursor-suite`): sign-in, usage, models, tool-round / retry / replay options.
+- Settings page under **Settings → Cursor Suite** (namespace `cursor-suite`): sign-in, usage, model catalog toggles and search, tool-round / retry / replay options.
 
 ## Screenshots
 
@@ -64,7 +64,7 @@ Add `dsh-cursor-suite` to `dsh.profile.bundles` in that profile’s `package.jso
 
 1. Open **Settings → Cursor Suite**.
 2. Choose **Browser Sign-in** and finish the Cursor OAuth flow.
-3. Pick a Cursor model, then choose **Reasoning effort** in the same menu. The model list stays at eight entries; effort variants are not extra models.
+3. Pick a Cursor model, then choose **Reasoning effort** in the same menu. The picker offers the models enabled in the settings panel (the original eight by default); effort variants are not extra models.
 4. When the agent needs files or a shell, it should use DSH tools (`pwsh`, `read`, `grep`, …), not Cursor-native Shell.
 
 | Model | Reasoning efforts | Default |
@@ -81,6 +81,29 @@ Add `dsh-cursor-suite` to `dsh.profile.bundles` in that profile’s `package.jso
 Online discovery limits these choices to exact variants returned by Cursor. Offline discovery uses this known catalog; account availability is still decided by Cursor. Existing session model IDs remain valid, and omitting an effort preserves the original default. Grok stays on Fast variants at every effort. Changing model or effort starts a new Cursor run from DSH history instead of resuming an old tool bridge. Near the quota limit, the existing Auto fallback overrides the requested variant at dispatch.
 
 Vision: when the model calls `read_image` under Cursor, the bridge may call a vision route (default `deepseek-account` / `deepseek-flash`). Configure the bridge under its own settings file `~/.dsh/read-image-bridge.json` if needed.
+
+## Model catalog settings
+
+The Cursor Suite model panel uses the backend `catalog`, `selected`, and `revision` fields from the `models` RPC instead of rendering the legacy model list directly.
+
+- **Enabled:** models whose IDs are in `selected`, sorted by display name. These are the only models advertised in the DSH picker.
+- **Newest:** unselected models whose product line has the highest version. `thinking`/non-thinking and `fast`/non-fast are separate lines, so GPT-6.2 Sol and GPT-6.3 Astra are both newest in their own lines.
+- **Older:** other unselected models, collapsed by default. The group button shows **Show N more** (`再显示 N 项`) and switches to **Show less** (`收起`) when expanded.
+- **Search:** the input filters by display name and ID, ignores case, and requires every whitespace-separated term to match. While a trimmed query is active, group headings are hidden, matching newest and older models are shown in one flat list, and no matches shows the localized empty state.
+- **Switches:** each change immediately calls `settings/update` with the new `visibleModels` array and the current `revision`. The response replaces the saved selection and revision while keeping the catalog. Saves that fail show a failure notice; revision conflicts show a conflict notice and reload `models`. At least one model must stay enabled, so the last enabled switch is disabled while saving or when it is the only enabled model.
+
+`visibleModels` is the persisted setting key. It must be a non-empty array of unique non-empty strings and is validated by `resolveCursorSettings`; invalid values are rejected. The default is the original eight IDs listed above. If the configured list is empty or every configured ID has disappeared from discovery, the session picker falls back to those eight default families rather than becoming empty. The full catalog is still returned so the settings panel can offer newly discovered models.
+
+## interaction_query handling
+
+Cursor's built-in tools (web search, web fetch, and related requests) arrive as `AgentServerMessage` field 7, `interaction_query`. The adapter decodes the query `id` and oneof `variant`, then immediately writes an `AgentClientMessage` field 6 `interaction_response` with the same ID. It replies with variant-specific rejection payloads for web search/fetch, mode switching, MCP auth, image generation, SCM connection, PR management, environment replacement, question asking, and plan creation. `setup_vm_environment` receives an empty success response because that variant has no rejection branch. Unknown variants are logged and abort the run instead of waiting silently.
+
+The fixed rejection reason is: `Built-in Cursor tool is unavailable here. Use the MCP tools provided by the client (for example web_fetch or web_search) instead.` If a stall timeout fires while an `interaction_query` remains unanswered, or after `toolCallStarted` without a following `mcpArgs`, the run aborts with an error that DSH can surface and retry. A text-only stall without those conditions still pauses for the next DSH step.
+
+## Known limitations
+
+- Cursor's optional `RequestContext` flags `web_search_enabled` (17) and `web_fetch_enabled` (24) are unverified. They sit behind `DISABLE_CURSOR_BUILTIN_WEB_TOOLS`, which defaults to `false` and leaves the request bytes unchanged. Enable it only after a live user test confirms Cursor honors the flags.
+- Declining a Cursor built-in tool only tells the model that tool is unavailable and points it at the client's MCP tools. Whether the model actually retries with `web_fetch` or `web_search` depends on model behavior.
 
 ## Updating and removing
 
