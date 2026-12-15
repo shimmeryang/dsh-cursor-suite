@@ -64,8 +64,21 @@ pnpm add file:G:/DeepSeek_Sandbox/qqbot/_repo/dsh-cursor-suite
 
 1. 打开 **设置 → Cursor Suite**。
 2. 选 **浏览器登录**，完成 Cursor 授权。
-3. 在会话模型选择器里选 Cursor 模型或 Auto。
+3. 在会话菜单选择 Cursor 模型，再选择 **推理等级**。模型列表仍保留八个入口，不把各等级展开成更多模型。
 4. 需要跑命令/读文件时走 DSH 工具（`pwsh`、`read`、`grep` 等），不要用 Cursor 原生 Shell。
+
+| 模型 | 推理等级 | 默认等级 |
+|---|---|---|
+| Grok 4.7 Fast | Low、Medium、High、Extra High | High |
+| Gemini 4 Neon | Low、Medium、High、Extra High | High |
+| GPT-6.2 Sol | Low、Medium、High、Extra High、Max | High |
+| Gemini 4 Carbon | Low、Medium、High | High |
+| Gemini 4 Hydrogen | Low、Medium、High、Extra High | High |
+| Gemini 4 Argon | Low、Medium、High | Medium |
+| GPT-6.3 Astra | Low、Medium、High、Extra High、Max | High |
+| GPT-6.1 Terra | None、Low、Medium、High、Extra High、Max | Max |
+
+在线发现时，只展示 Cursor 实际返回的对应变体；离线时使用此已知清单，账号是否可用仍由 Cursor 决定。原会话模型 ID 保持兼容，不选等级时保留原默认档位。Grok 在所有等级下均保持 Fast。切换模型或等级时，从 DSH 历史重建 Cursor 请求，不续用旧工具连接。配额接近上限时，原有 Auto 兜底仍会在发送请求时覆盖所选变体。
 
 读图：在 Cursor 路由下调用 `read_image` 时，桥可能打到视觉路由（默认 `deepseek-account` / `deepseek-flash`）。需要改配置时编辑 `~/.dsh/read-image-bridge.json`。
 

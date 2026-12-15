@@ -64,8 +64,21 @@ Add `dsh-cursor-suite` to `dsh.profile.bundles` in that profile’s `package.jso
 
 1. Open **Settings → Cursor Suite**.
 2. Choose **Browser Sign-in** and finish the Cursor OAuth flow.
-3. Pick a Cursor model (or Auto) in the session model picker.
+3. Pick a Cursor model, then choose **Reasoning effort** in the same menu. The model list stays at eight entries; effort variants are not extra models.
 4. When the agent needs files or a shell, it should use DSH tools (`pwsh`, `read`, `grep`, …), not Cursor-native Shell.
+
+| Model | Reasoning efforts | Default |
+|---|---|---|
+| Grok 4.7 Fast | Low, Medium, High, Extra High | High |
+| Gemini 4 Neon | Low, Medium, High, Extra High | High |
+| GPT-6.2 Sol | Low, Medium, High, Extra High, Max | High |
+| Gemini 4 Carbon | Low, Medium, High | High |
+| Gemini 4 Hydrogen | Low, Medium, High, Extra High | High |
+| Gemini 4 Argon | Low, Medium, High | Medium |
+| GPT-6.3 Astra | Low, Medium, High, Extra High, Max | High |
+| GPT-6.1 Terra | None, Low, Medium, High, Extra High, Max | Max |
+
+Online discovery limits these choices to exact variants returned by Cursor. Offline discovery uses this known catalog; account availability is still decided by Cursor. Existing session model IDs remain valid, and omitting an effort preserves the original default. Grok stays on Fast variants at every effort. Changing model or effort starts a new Cursor run from DSH history instead of resuming an old tool bridge. Near the quota limit, the existing Auto fallback overrides the requested variant at dispatch.
 
 Vision: when the model calls `read_image` under Cursor, the bridge may call a vision route (default `deepseek-account` / `deepseek-flash`). Configure the bridge under its own settings file `~/.dsh/read-image-bridge.json` if needed.
 
